@@ -30,7 +30,6 @@
   },
   "files": [
     "dist",
-    "public/hand_landmarker.task",
     "README.md",
     "BLUEPRINT.md"
   ],

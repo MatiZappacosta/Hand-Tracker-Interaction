@@ -12,14 +12,18 @@ a couple of `data-hand-*` attributes on existing markup.
 npm install hand-tracker-interaction
 ```
 
-You also need to serve the MediaPipe hand model file. The package ships it
-inside `node_modules/hand-tracker-interaction/public/hand_landmarker.task` —
-copy or alias it from there. By default the lib looks for
-`/hand_landmarker.task` at the site root.
+The library expects a MediaPipe hand model file at `/hand_landmarker.task`
+on your site root. Download it once into your `public/` folder:
 
 ```bash
-# example using the bundled file:
-cp node_modules/hand-tracker-interaction/public/hand_landmarker.task public/
+curl -fsSL -o public/hand_landmarker.task \
+  https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task
+```
+
+If you serve it from a different path, pass it as an option:
+
+```ts
+await startHandInteraction({ modelAssetPath: '/assets/hand_landmarker.task' });
 ```
 
 ## Quick start (vanilla)
