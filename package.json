@@ -1,0 +1,71 @@
+{
+  "name": "hand-tracker-interaction",
+  "version": "0.1.0",
+  "description": "Plug-and-play hand-gesture interaction library for the web — pinch click, drag, two-hand zoom/rotate, two-finger scroll, swipe back/forward. Powered by MediaPipe.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "hand-tracking",
+    "gesture",
+    "mediapipe",
+    "pinch",
+    "drag",
+    "scroll",
+    "computer-vision",
+    "interaction",
+    "react"
+  ],
+  "main": "./dist/core.js",
+  "module": "./dist/core.js",
+  "types": "./dist/types/core/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/core/index.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./react": {
+      "types": "./dist/types/react/index.d.ts",
+      "import": "./dist/react.js"
+    }
+  },
+  "files": [
+    "dist",
+    "public/hand_landmarker.task",
+    "README.md",
+    "BLUEPRINT.md"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "dev": "vite",
+    "build:types": "tsc -p tsconfig.build.json",
+    "build:js": "vite build",
+    "build": "rm -rf dist && npm run build:types && npm run build:js",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "fetch:model": "curl -fsSL -o public/hand_landmarker.task https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task",
+    "prepublishOnly": "npm run build"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^0.10.22-rc.20250304"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-dom": ">=18.0.0"
+  },
+  "peerDependenciesMeta": {
+    "react": { "optional": true },
+    "react-dom": { "optional": true }
+  },
+  "devDependencies": {
+    "@react-three/fiber": "^8.17.10",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "@types/three": "^0.165.0",
+    "@vitejs/plugin-react": "^4.3.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "three": "^0.165.0",
+    "typescript": "^5.4.5",
+    "vite": "^5.2.11"
+  }
+}

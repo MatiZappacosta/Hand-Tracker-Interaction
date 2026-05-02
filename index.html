@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Hand Tracker — Playground</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body {
+        width: 100%; height: 100%; overflow: hidden;
+        background: #0b0b10; color: #eaeaf0;
+        font-family: system-ui, -apple-system, sans-serif;
+      }
+
+      #video {
+        position: fixed; inset: 0; width: 100%; height: 100%;
+        object-fit: cover;
+        transform: scaleX(-1);
+        z-index: 0;
+        opacity: 0.3;
+      }
+      #canvas {
+        position: fixed; inset: 0;
+        z-index: 1;
+        pointer-events: none;
+      }
+
+      /* ─── HUDs informativos (no bloquean clicks) ─────────────────────── */
+      .hud-panel {
+        position: fixed; z-index: 2;
+        padding: 10px 14px;
+        background: rgba(0, 0, 0, 0.65);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 10px;
+        font-size: 12px;
+        line-height: 1.5;
+        pointer-events: none;
+        backdrop-filter: blur(6px);
+      }
+      #hud { top: 12px; left: 12px; font-family: ui-monospace, Menlo, monospace; white-space: pre; min-width: 230px; }
+      #legend { bottom: 12px; left: 12px; }
+
+      .dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+      .dot-cursor-l { background: rgba(80, 255, 120, 0.85); border: 2px solid white; }
+      .dot-cursor-r { background: rgba(120, 200, 255, 0.85); border: 2px solid white; }
+
+      /* ─── Panel derecho — buttons tap ────────────────────────────────── */
+      #demo-panel {
+        position: fixed; top: 12px; right: 12px; z-index: 3;
+        display: flex; flex-direction: column; gap: 10px;
+        padding: 14px; width: 260px;
+        background: rgba(20, 22, 32, 0.75);
+        border: 1px solid rgba(255,255,255,0.08);
+        border-radius: 10px;
+        backdrop-filter: blur(8px);
+      }
+      #demo-panel h2 { font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; color: #8d93aa; }
+      .hand-btn {
+        padding: 9px 12px; border: none; border-radius: 7px; cursor: pointer;
+        background: #2d3c66; color: #eaeaf0; font-size: 13px; font-weight: 500;
+        transition: background 120ms, transform 120ms;
+      }
+      .hand-btn:hover { background: #3b4f82; }
+      .hand-btn:active { transform: scale(0.96); }
+      .hand-btn.variant-b { background: #5a2d66; }
+      .hand-btn.variant-b:hover { background: #754081; }
+      .hand-btn.variant-c { background: #2d6654; }
+      .hand-btn.variant-c:hover { background: #3f8571; }
+      .hand-btn.variant-d { background: #664c2d; }
+      .hand-btn.variant-d:hover { background: #856440; }
+
+      #click-log {
+        min-height: 60px; max-height: 120px; overflow-y: auto;
+        padding: 8px 10px; border-radius: 6px;
+        background: rgba(0,0,0,0.35);
+        font-family: ui-monospace, Menlo, monospace;
+        font-size: 11px; line-height: 1.55;
+      }
+
+      /* ─── Bolitas arrastrables ───────────────────────────────────────── */
+      .ball {
+        position: fixed; z-index: 3;
+        width: 72px; height: 72px; border-radius: 50%;
+        box-shadow: 0 8px 22px rgba(0,0,0,0.5), inset 0 -8px 14px rgba(0,0,0,0.25);
+        cursor: grab; user-select: none;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 22px; font-weight: 600; color: rgba(255,255,255,0.9);
+        text-shadow: 0 1px 3px rgba(0,0,0,0.4);
+        transition: transform 180ms ease, box-shadow 180ms ease;
+      }
+      .ball.grabbing {
+        transform: scale(1.12);
+        box-shadow: 0 14px 32px rgba(0,0,0,0.7), inset 0 -8px 14px rgba(0,0,0,0.25);
+      }
+
+      /* ─── Card zoom + rotate ────────────────────────────────────────── */
+      #zoom-card {
+        position: fixed; left: 50%; top: 18%;
+        transform: translateX(-50%);
+        width: 240px; height: 160px;
+        z-index: 3;
+        border-radius: 18px;
+        background: linear-gradient(140deg, #6a3df0, #ff5d9b 65%, #ffb84d);
+        box-shadow: 0 18px 38px rgba(0,0,0,0.55);
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 6px; padding: 18px; text-align: center;
+        font-weight: 600; user-select: none;
+        will-change: transform;
+        transition: box-shadow 200ms ease;
+      }
+      #zoom-card .hint {
+        font-size: 11px; opacity: 0.85; font-weight: 400;
+      }
+      #zoom-card.hand-twohand-active {
+        box-shadow: 0 0 0 3px rgba(255,255,255,0.85), 0 26px 50px rgba(0,0,0,0.6);
+      }
+
+      /* ─── Context menu flotante ─────────────────────────────────────── */
+      #context-menu {
+        position: fixed; z-index: 50;
+        min-width: 180px;
+        padding: 6px; border-radius: 10px;
+        background: rgba(20,22,32,0.95);
+        border: 1px solid rgba(255,255,255,0.1);
+        box-shadow: 0 14px 30px rgba(0,0,0,0.55);
+        opacity: 0; pointer-events: none;
+        transform: translateY(-4px);
+        transition: opacity 120ms ease, transform 120ms ease;
+        font-size: 12px;
+      }
+      #context-menu.open { opacity: 1; transform: translateY(0); pointer-events: auto; }
+      #context-menu .item {
+        padding: 7px 10px; border-radius: 6px;
+        cursor: pointer;
+      }
+      #context-menu .item:hover { background: rgba(120,100,200,0.35); }
+
+      /* ─── Trash zone ─────────────────────────────────────────────────── */
+      #trash-zone {
+        position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%);
+        z-index: 3;
+        width: 160px; height: 110px;
+        border: 2px dashed rgba(255, 120, 120, 0.55);
+        border-radius: 14px;
+        background: rgba(80, 20, 20, 0.25);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 6px;
+        font-size: 12px; color: rgba(255,200,200,0.75);
+        pointer-events: none;
+        transition: background 140ms, border-color 140ms;
+      }
+      #trash-zone .icon { font-size: 32px; opacity: 0.85; }
+      #trash-zone.hot {
+        background: rgba(200, 40, 40, 0.45);
+        border-color: #ff8080;
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <video id="video" autoplay playsinline muted></video>
+    <canvas id="canvas"></canvas>
+
+    <div id="hud" class="hud-panel">inicializando…</div>
+
+    <div id="legend" class="hud-panel">
+      <strong>Gestos:</strong><br/>
+      • pulgar + índice corto → click<br/>
+      • pulgar + índice + mover → drag<br/>
+      • pulgar + medio → click derecho<br/>
+      • índice + medio juntos → scroll<br/>
+      • palma + swipe horizontal → atrás / adelante<br/>
+      • dos manos pinch → zoom + rotar<br/>
+      <br/>
+      <span class="dot dot-cursor-l"></span>cursor mano L &nbsp;
+      <span class="dot dot-cursor-r"></span>cursor mano R
+    </div>
+
+    <div id="demo-panel">
+      <h2>Tap (click sintético)</h2>
+      <button class="hand-btn" data-demo-action="saludar">👋 Saludar</button>
+      <button class="hand-btn variant-b" data-demo-action="color">🎨 Cambiar fondo</button>
+      <button class="hand-btn variant-d" data-demo-action="spawn">➕ Spawn bolita</button>
+      <button class="hand-btn variant-c" data-demo-action="reset">🔄 Reset</button>
+      <h2>Log</h2>
+      <div id="click-log">(sin eventos todavía)</div>
+    </div>
+
+    <div id="zoom-card" data-hand-zoomable data-hand-rotatable>
+      Card 2-manos
+      <span class="hint">pellizcá con ambas manos<br/>y separalas / rotalas</span>
+    </div>
+
+    <div id="context-menu" role="menu">
+      <div class="item">Duplicar</div>
+      <div class="item">Renombrar</div>
+      <div class="item">Eliminar</div>
+    </div>
+
+    <div id="trash-zone">
+      <div class="icon">🗑️</div>
+      <div>Soltá una bolita acá<br/>para eliminarla</div>
+    </div>
+
+    <nav
+      style="position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 4;
+             display: flex; gap: 6px; padding: 4px;
+             background: rgba(20, 20, 30, 0.75); border-radius: 10px;
+             border: 1px solid rgba(255,255,255,0.1); backdrop-filter: blur(6px);"
+    >
+      <a href="/" style="padding: 6px 12px; background: #5e3dff; color: #fff; text-decoration: none; border-radius: 7px; font-size: 12px;">Vanilla</a>
+      <a href="/consumer-demo.html" style="padding: 6px 12px; color: #cdd0e0; text-decoration: none; border-radius: 7px; font-size: 12px;">Consumer demo</a>
+      <a href="/react-demo.html" style="padding: 6px 12px; color: #cdd0e0; text-decoration: none; border-radius: 7px; font-size: 12px;">React + 3D</a>
+    </nav>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

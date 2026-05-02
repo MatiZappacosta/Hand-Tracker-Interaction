@@ -1,0 +1,14 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "declarationMap": true,
+    "outDir": "./dist/types",
+    "allowImportingTsExtensions": false,
+    "rootDir": "./src"
+  },
+  "include": ["src/core", "src/react"],
+  "exclude": ["src/main.ts", "src/consumer-demo.ts", "src/react-demo.tsx"]
+}

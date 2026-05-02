@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.DS_Store
+*.log
+.vite/
+
+# Modelo MediaPipe (se descarga con `npm run fetch:model` o manual)
+public/hand_landmarker.task
